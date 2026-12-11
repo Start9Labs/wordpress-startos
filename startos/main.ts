@@ -26,7 +26,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
     effects,
     { imageId: 'mariadb' },
     sdk.Mounts.of().mountVolume({
-      volumeId: 'mysql',
+      volume: sdk.volumes.mysql,
       subpath: null,
       mountpoint: MARIADB_DATADIR,
       readonly: false,
@@ -35,7 +35,7 @@ export const main = sdk.setupMain(async ({ effects }) => {
   )
 
   const wpMounts = sdk.Mounts.of().mountVolume({
-    volumeId: 'main',
+    volume: sdk.volumes.main,
     subpath: null,
     mountpoint: '/data',
     readonly: false,
@@ -89,17 +89,20 @@ export const main = sdk.setupMain(async ({ effects }) => {
       },
       ready: {
         display: i18n('Database'),
-        fn: async () => {
-          const { exitCode } = await mariadbSub.exec([
-            'mariadb',
-            '-h',
-            '127.0.0.1',
-            '-u',
-            'root',
-            `-p${dbRootPassword}`,
-            '-e',
-            'SELECT 1',
-          ])
+        fn: async (signal) => {
+          const { exitCode } = await mariadbSub.exec(
+            [
+              'mariadb',
+              '-h',
+              '127.0.0.1',
+              '-u',
+              'root',
+              `-p${dbRootPassword}`,
+              '-e',
+              'SELECT 1',
+            ],
+            { abort: signal },
+          )
           return {
             result: exitCode === 0 ? 'success' : 'starting',
             message:
